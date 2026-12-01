@@ -1051,7 +1051,7 @@
         #subAiCreditOptions { width: 100%; max-width: 520px; gap: 0.5rem; }
         #subAiCreditOptions label { position: relative; }
         #subAiCreditOptions input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; }
-        #subAiCreditOptions label:focus-within { outline: 2px solid #dc143c; }
+        #subAiCreditOptions label:has(input:focus-visible) { outline: 2px solid #dc143c; }
         #subAiCreditPreview:not([hidden]) { display: block; font-weight: 700; text-align: center; }
         #subPayScreen.sub-ai-preview .sub-pay-methods,
         #subPayScreen.sub-ai-preview #subBankForm > :not(.sub-bank-actions),
