@@ -7129,18 +7129,20 @@
         }
 
         const subAiAmount = () => Number(document.querySelector('input[name="retro-ai-credit"]:checked')?.value || 50);
+        let _subAiQuote = null;
+        const subAiQuoteAmount = amount => (Math.floor(amount * (10000 - _subAiQuote.margin_bps) / 100) / 100).toFixed(2);
         let _subAiCheckoutReady = false;
         function subSelectAiCredit() {
             if (_subAddonMode !== 'credits' || _subPayAnimating || _subBankRequest || document.getElementById('subBankSubmit')?.disabled) return;
-            _subSubmissionToken = subCreateSubmissionToken();
             subRenderSummary();
         }
         async function subOpenAiCredits() {
             if (_subPayAnimating || document.getElementById('subPayScreen')?.style.display !== 'none') return;
             const entry = _subPaySession;
-            let session, available = false;
+            let client, session, available = false;
             try {
-                session = (await initializeSupabase()?.auth.getSession())?.data.session;
+                client = await initializeSupabase();
+                session = (await client?.auth.getSession())?.data.session;
                 const response = await fetch(`${SUPABASE_URL}/functions/v1/retro-ai`, {
                     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || SUPABASE_ANON_KEY}` },
                     signal: AbortSignal.timeout(5000)
@@ -7153,7 +7155,17 @@
                 if (!dialog.open) dialog.showModal();
                 return;
             }
-            subShowPayScreen(null, 'credits', available);
+            let quote = null;
+            if (available) {
+                try {
+                    const result = await client.rpc('create_retro_ai_quote');
+                    if (result.data?.unlimited) { showToast(subIsArabic() ? 'رصيدك غير محدود' : 'Your AI Credits Are Unlimited'); return; }
+                    if (!result.error && result.data?.id && Number.isInteger(result.data.margin_bps)) quote = result.data;
+                } catch (_) {}
+            }
+            if (entry !== _subPaySession || !document.getElementById('main-section')?.classList.contains('active')) return;
+            _subAiQuote = quote;
+            subShowPayScreen(null, 'credits', !!quote);
         }
         async function subAiSignIn(event) {
             event.preventDefault();
@@ -7240,7 +7252,9 @@
             if (buyer) buyer.readOnly = credits;
             if (credits) {
                 const amount = subAiAmount();
-                subSetBilingual(document.getElementById('subPayPlanLabel'), `AI Credits · ${amount} SAR`, `رصيد الذكاء الاصطناعي · ${amount} ريال`);
+                const credit = _subAiQuote ? subAiQuoteAmount(amount) : '';
+                subSetBilingual(document.getElementById('subPayPlanLabel'), `AI Credits · ${amount} SAR${credit ? ' · ' + credit + ' SAR credit' : ''}`,
+                    `رصيد الذكاء الاصطناعي · ${amount} ريال${credit ? ' · رصيد ' + credit + ' ريال' : ''}`);
                 const submit = document.getElementById('subBankSubmit');
                 if (submit && !submit.disabled) subSetBilingual(submit, `Submit · ${amount} SAR`, `إرسال · ${amount} ريال`);
                 window.RetroPayments?.render();
@@ -7430,6 +7444,7 @@
             const bank = _subSelectedBank;
             const credits = _subAddonMode === 'credits';
             if (credits && !_subAiCheckoutReady) return;
+            if (credits && !_subAiQuote?.id) return;
             if ((!plan && _subAddonMode !== 'only' && !credits) || bank !== 'rajhi' || _subPayAnimating || _subReceiptTransitioning) return;
             if (!window.RetroPayments?.offersReady() && (window.RetroCodes?.enabled() || _subAddonMode === 'only' || (_subAddonMode === 'add' && ['dark_knight', 'devil_hunter'].includes(_subSelectedPlan)))) {
                 showErrorToast(subIsArabic() ? 'العرض غير متاح' : 'Offer Unavailable'); return;
@@ -7468,7 +7483,7 @@
                 if (claimAddon) formData.append('addon', claimAddon);
                 formData.append('email', email);
                 if (sharingRequest) formData.append('sharing_email', sharingRequest.email);
-                formData.append('submission_token', _subSubmissionToken);
+                formData.append('submission_token', credits ? _subAiQuote.id : _subSubmissionToken);
                 formData.append('receipt', _subReceiptFile, _subReceiptFile.name);
 
                 const paymentToken = credits ? (await initializeSupabase()?.auth.getSession())?.data.session?.access_token
