@@ -921,7 +921,10 @@
         .sub-receipt-progress-bar { height: 100%; width: 0; background: #5fd08a; box-shadow: 0 0 10px rgba(95, 208, 138, 0.7); transition: width 160ms linear; }
         .sub-bank-field { position: relative; width: 100%; }
         .sub-bank-field .sub-bank-input { padding-right: 3rem; }
+        #subPayScreen.ai-credit-checkout :is(.sharing-checkout-toggle, .sharing-checkout) { display: none !important; }
+        #subPayScreen.ai-credit-checkout .sub-bank-field .sub-bank-input { padding-right: 3rem; }
         body.arabic-mode .sub-bank-field .sub-bank-input { padding-right: 1.05rem; padding-left: 3rem; }
+        body.arabic-mode #subPayScreen.ai-credit-checkout .sub-bank-field .sub-bank-input { padding-right: 1.05rem; padding-left: 3rem; }
         .sub-bank-help {
             position: absolute; top: 50%; right: 0.9rem; transform: translateY(-50%);
             width: 26px; height: 26px; border-radius: 50%; box-sizing: border-box;
@@ -7119,7 +7122,6 @@
 
         const subAiAmount = () => Number(document.querySelector('input[name="retro-ai-credit"]:checked')?.value || 50);
         let _subAiQuote = null;
-        const subAiQuoteAmount = amount => (Math.floor(amount * (10000 - _subAiQuote.margin_bps) / 100) / 100).toFixed(2);
         let _subAiCheckoutReady = false;
         function subSelectAiCredit() {
             if (_subAddonMode !== 'credits' || _subPayAnimating || _subBankRequest || document.getElementById('subBankSubmit')?.disabled) return;
@@ -7136,7 +7138,7 @@
                     signal: AbortSignal.timeout(5000)
                 });
                 const result = response.ok && await response.json();
-                if (result?.id && result.proof && Number.isInteger(result.margin_bps)) quote = result;
+                if (result?.id && result.proof) quote = result;
             } catch (_) {}
             if (entry !== _subPaySession || !document.getElementById('main-section')?.classList.contains('active')) return;
             _subAiQuote = quote;
@@ -7196,6 +7198,7 @@
         // hint, submit label and PayPal availability from the current state.
         function subRenderSummary() {
             const credits = _subAddonMode === 'credits';
+            document.getElementById('subPayScreen')?.classList.toggle('ai-credit-checkout', credits);
             const preview = credits && !_subAiCheckoutReady;
             document.getElementById('subPayScreen')?.classList.toggle('sub-ai-preview', preview);
             const previewMessage = document.getElementById('subAiCreditPreview');
@@ -7214,7 +7217,7 @@
                 buyer.dataset.placeholderEn = credits ? 'Recipient Account Email' : 'Account Email';
                 buyer.dataset.placeholderAr = credits ? 'بريد حساب المستلم' : 'البريد الإلكتروني';
                 buyer.placeholder = subIsArabic() ? buyer.dataset.placeholderAr : buyer.dataset.placeholderEn;
-                subSetBilingual(buyer.parentElement.querySelector('.sub-bank-help-tip'),
+                subSetBilingual(buyer.parentElement.querySelector('.sub-bank-help .sub-bank-help-tip'),
                     credits ? 'Enter the Retro Project account email that should receive the credits.'
                         : 'Enter the email you registered with in the Retro Project app, the subscription is activated on that account.',
                     credits ? 'أدخل بريد حساب ريترو بروجكت الذي سيستلم الرصيد.'
@@ -7222,9 +7225,8 @@
             }
             if (credits) {
                 const amount = subAiAmount();
-                const credit = _subAiQuote ? subAiQuoteAmount(amount) : '';
-                subSetBilingual(document.getElementById('subPayPlanLabel'), `AI Credits · ${amount} SAR${credit ? ' · ' + credit + ' SAR credit' : ''}`,
-                    `رصيد الذكاء الاصطناعي · ${amount} ريال${credit ? ' · رصيد ' + credit + ' ريال' : ''}`);
+                subSetBilingual(document.getElementById('subPayPlanLabel'), `AI Credits · ${amount} SAR`,
+                    `رصيد الذكاء الاصطناعي · ${amount} ريال`);
                 const submit = document.getElementById('subBankSubmit');
                 if (submit && !submit.disabled) subSetBilingual(submit, `Submit · ${amount} SAR`, `إرسال · ${amount} ريال`);
                 window.RetroPayments?.render();
