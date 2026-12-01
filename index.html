@@ -1048,7 +1048,6 @@
         }
         body.arabic-mode .sub-addon-label, body.arabic-mode .sub-addon-price { font-family: 'Cairo', sans-serif; }
         .sub-addon-link-row { justify-content: center !important; margin-top: -0.4rem; }
-        button.sub-addon-link { border: 0; background: transparent; }
         #subAiCreditOptions { width: 100%; max-width: 520px; gap: 0.5rem; }
         #subAiCreditOptions label { position: relative; }
         #subAiCreditOptions input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; }
@@ -6141,7 +6140,8 @@
 
 
             <div class="subscription-tier-row sub-addon-link-row">
-                <button type="button" class="sub-addon-link" onclick="subOpenAiCredits()"><span aria-hidden="true">&#65020;</span> <span data-en="Add AI Credits" data-ar="إضافة رصيد الذكاء الاصطناعي">Add AI Credits</span></button>
+                <div class="sub-addon-link" role="button" tabindex="0" onclick="subOpenAiCredits()"
+                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }"><span data-en="Add AI Credits" data-ar="إضافة رصيد الذكاء الاصطناعي">Add AI Credits</span></div>
             </div>
         </div>
     </div>
