@@ -6146,17 +6146,6 @@
         </div>
     </div>
 
-    <dialog id="subAiLogin" style="background:#161616;color:#eee;border:1px solid #b8860b;border-radius:6px">
-        <form id="subAiLoginForm" class="sub-bank-form" onsubmit="subAiSignIn(event)">
-            <strong data-en="Sign In to Buy" data-ar="سجل الدخول للشراء">Sign In to Buy</strong>
-            <input class="sub-bank-input" name="email" type="email" autocomplete="username" aria-label="Email" placeholder="Email" required>
-            <input class="sub-bank-input" name="password" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
-            <div class="sub-bank-actions">
-                <button class="sub-bank-submit" type="submit" data-en="Sign In" data-ar="تسجيل الدخول">Sign In</button>
-                <button class="sub-bank-cancel" type="button" onclick="document.getElementById('subAiLogin').close()" data-en="Cancel" data-ar="إلغاء">Cancel</button>
-            </div>
-        </form>
-    </dialog>
     <!-- Games Content -->
     <div id="games-section" class="content-section">
         <div class="games-content">
@@ -7139,47 +7128,19 @@
         async function subOpenAiCredits() {
             if (_subPayAnimating || document.getElementById('subPayScreen')?.style.display !== 'none') return;
             const entry = _subPaySession;
-            let client, session, available = false;
+            let quote = null;
             try {
-                client = await initializeSupabase();
-                session = (await client?.auth.getSession())?.data.session;
-                const response = await fetch(`${SUPABASE_URL}/functions/v1/retro-ai`, {
-                    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || SUPABASE_ANON_KEY}` },
+                const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-bank-transfer-web?action=ai_quote`, {
+                    method: 'POST',
+                    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
                     signal: AbortSignal.timeout(5000)
                 });
-                available = response.ok && (await response.json()).available === true;
+                const result = response.ok && await response.json();
+                if (result?.id && result.proof && Number.isInteger(result.margin_bps)) quote = result;
             } catch (_) {}
-            if (entry !== _subPaySession || !document.getElementById('main-section')?.classList.contains('active')) return;
-            if (available && !session?.access_token) {
-                const dialog = document.getElementById('subAiLogin');
-                if (!dialog.open) dialog.showModal();
-                return;
-            }
-            let quote = null;
-            if (available) {
-                try {
-                    const result = await client.rpc('create_retro_ai_quote');
-                    if (result.data?.unlimited) { showToast(subIsArabic() ? 'رصيدك غير محدود' : 'Your AI Credits Are Unlimited'); return; }
-                    if (!result.error && result.data?.id && Number.isInteger(result.data.margin_bps)) quote = result.data;
-                } catch (_) {}
-            }
             if (entry !== _subPaySession || !document.getElementById('main-section')?.classList.contains('active')) return;
             _subAiQuote = quote;
             subShowPayScreen(null, 'credits', !!quote);
-        }
-        async function subAiSignIn(event) {
-            event.preventDefault();
-            const form = event.currentTarget, dialog = document.getElementById('subAiLogin');
-            const button = form.querySelector('[type="submit"]');
-            if (button.disabled) return;
-            button.disabled = true;
-            try {
-                const client = await initializeSupabase();
-                const result = await client.auth.signInWithPassword({ email: form.elements.email.value.trim(), password: form.elements.password.value });
-                if (result.error || !result.data.session) throw Error();
-                if (dialog.open) { dialog.close(); await subOpenAiCredits(); }
-            } catch { showErrorToast(subIsArabic() ? 'تعذر تسجيل الدخول' : 'Sign In Failed'); }
-            finally { form.elements.password.value = ''; button.disabled = false; }
         }
         function subTotalSar() {
             if (_subAddonMode === 'credits') return subAiAmount();
@@ -7249,7 +7210,16 @@
                 });
             }
             const buyer = document.getElementById('subBankEmail');
-            if (buyer) buyer.readOnly = credits;
+            if (buyer) {
+                buyer.dataset.placeholderEn = credits ? 'Recipient Account Email' : 'Account Email';
+                buyer.dataset.placeholderAr = credits ? 'بريد حساب المستلم' : 'البريد الإلكتروني';
+                buyer.placeholder = subIsArabic() ? buyer.dataset.placeholderAr : buyer.dataset.placeholderEn;
+                subSetBilingual(buyer.parentElement.querySelector('.sub-bank-help-tip'),
+                    credits ? 'Enter the Retro Project account email that should receive the credits.'
+                        : 'Enter the email you registered with in the Retro Project app, the subscription is activated on that account.',
+                    credits ? 'أدخل بريد حساب ريترو بروجكت الذي سيستلم الرصيد.'
+                        : 'أدخل البريد الإلكتروني المسجل في تطبيق ريترو بروجكت لتفعيل الاشتراك على ذلك الحساب.');
+            }
             if (credits) {
                 const amount = subAiAmount();
                 const credit = _subAiQuote ? subAiQuoteAmount(amount) : '';
@@ -7328,10 +7298,6 @@
             if (addonMode === 'credits') {
                 const first = document.querySelector('input[name="retro-ai-credit"][value="50"]');
                 if (first) first.checked = true;
-                void Promise.resolve(initializeSupabase()).then(client => client?.auth.getSession()).then(result => {
-                    const field = document.getElementById('subBankEmail');
-                    if (_subAddonMode === 'credits' && field) field.value = result?.data.session?.user.email || '';
-                }).catch(() => {});
             }
             _subCinemaMonths = 3;
             window.RetroPayments?.begin();
@@ -7451,7 +7417,9 @@
             }
             const email = document.getElementById('subBankEmail')?.value.trim() || '';
             if (!isValidSubscriptionEmail(email)) {
-                showErrorToast(subIsArabic() ? 'أدخل بريد حسابك في ريترو بروجكت.' : 'Please enter your Retro Project account email.');
+                showErrorToast(credits
+                    ? (subIsArabic() ? 'أدخل بريد حساب المستلم في ريترو بروجكت.' : 'Enter the recipient’s Retro Project account email.')
+                    : (subIsArabic() ? 'أدخل بريد حسابك في ريترو بروجكت.' : 'Please enter your Retro Project account email.'));
                 return;
             }
             if (!_subReceiptFile) {
@@ -7479,22 +7447,27 @@
                 const formData = new FormData();
                 formData.append('bank', bank);
                 formData.append('plan', claimPlan);
-                if (credits) formData.append('purchase_kind', 'ai_credits');
+                if (credits) {
+                    formData.append('purchase_kind', 'ai_credits');
+                    formData.append('ai_quote_proof', _subAiQuote.proof);
+                }
                 if (claimAddon) formData.append('addon', claimAddon);
                 formData.append('email', email);
                 if (sharingRequest) formData.append('sharing_email', sharingRequest.email);
                 formData.append('submission_token', credits ? _subAiQuote.id : _subSubmissionToken);
                 formData.append('receipt', _subReceiptFile, _subReceiptFile.name);
 
-                const paymentToken = credits ? (await initializeSupabase()?.auth.getSession())?.data.session?.access_token
-                    : await window.RetroPayments?.prepare(formData);
-                if (credits && !paymentToken) { showErrorToast(subIsArabic() ? 'سجل الدخول أولاً' : 'Sign In First'); return; }
+                const paymentToken = credits ? null : await window.RetroPayments?.prepare(formData);
                 if (requestSession !== _subPaySession) return;
                 const response = await subSendBankTransfer(formData, paymentToken);
                 const data = response.data || {};
                 if (!response.ok || !data.success) {
                     const code = data.error || '';
-                    const message = code === 'duplicate'
+                    const message = code === 'invalid_recipient'
+                        ? (subIsArabic() ? 'تحقق من بريد حساب المستلم.' : 'Check the recipient’s account email.')
+                        : code === 'quote_expired'
+                        ? (subIsArabic() ? 'انتهت صلاحية الطلب. تواصل مع الدعم إذا حولت المبلغ.' : 'Quote expired. Contact support if you already transferred.')
+                        : code === 'duplicate'
                         ? (subIsArabic() ? 'تم إرسال هذا الإيصال من قبل.' : 'This receipt was already submitted.')
                         : code === 'rate_limited'
                             ? (subIsArabic() ? 'محاولات كثيرة — انتظر مراجعة الطلبات السابقة.' : 'Too many pending submissions — wait for review.')
