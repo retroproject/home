@@ -1048,6 +1048,15 @@
         }
         body.arabic-mode .sub-addon-label, body.arabic-mode .sub-addon-price { font-family: 'Cairo', sans-serif; }
         .sub-addon-link-row { justify-content: center !important; margin-top: -0.4rem; }
+        button.sub-addon-link { border: 0; background: transparent; }
+        #subAiCreditOptions { width: 100%; max-width: 520px; gap: 0.5rem; }
+        #subAiCreditOptions label { position: relative; }
+        #subAiCreditOptions input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; }
+        #subAiCreditOptions label:focus-within { outline: 2px solid #dc143c; }
+        #subAiCreditPreview:not([hidden]) { display: block; font-weight: 700; text-align: center; }
+        #subPayScreen.sub-ai-preview .sub-pay-methods,
+        #subPayScreen.sub-ai-preview #subBankForm > :not(.sub-bank-actions),
+        #subPayScreen.sub-ai-preview #subBankSubmit { display: none; }
         .sub-addon-link {
             cursor: pointer; font-family: 'Orbitron', monospace; font-size: 1.3rem; font-weight: 900;
             letter-spacing: 0.5px; display: inline-flex; align-items: center;
@@ -6036,6 +6045,13 @@
                     <span class="sub-pay-icon-fallback" style="display: none; background: #fff; color: #003087;">PayPal</span>
                 </button>
             </div>
+            <div id="subAiCreditOptions" role="radiogroup" aria-label="AI Credits" style="display: none;">
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="50" checked onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="50 SAR" data-ar="50 ريال">50 SAR</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="100" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="100 SAR" data-ar="100 ريال">100 SAR</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="150" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="150 SAR" data-ar="150 ريال">150 SAR</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="200" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="200 SAR" data-ar="200 ريال">200 SAR</span></label>
+            </div>
+            <div id="subAiCreditPreview" role="status" data-en="Purchases not available yet" data-ar="الشراء غير متاح حالياً" hidden>Purchases not available yet</div>
             <div id="subBankForm" class="sub-bank-form" style="display: none;">
                 <div class="sub-bank-iban" id="subBankIban" onclick="subCopyIban()" title="Click to copy IBAN">
                     <span id="subBankIbanText"></span>
@@ -6124,9 +6140,23 @@
             </div>
 
 
+            <div class="subscription-tier-row sub-addon-link-row">
+                <button type="button" class="sub-addon-link" onclick="subOpenAiCredits()"><span aria-hidden="true">&#65020;</span> <span data-en="Add AI Credits" data-ar="إضافة رصيد الذكاء الاصطناعي">Add AI Credits</span></button>
+            </div>
         </div>
     </div>
 
+    <dialog id="subAiLogin" style="background:#161616;color:#eee;border:1px solid #b8860b;border-radius:6px">
+        <form id="subAiLoginForm" class="sub-bank-form" onsubmit="subAiSignIn(event)">
+            <strong data-en="Sign In to Buy" data-ar="سجل الدخول للشراء">Sign In to Buy</strong>
+            <input class="sub-bank-input" name="email" type="email" autocomplete="username" aria-label="Email" placeholder="Email" required>
+            <input class="sub-bank-input" name="password" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
+            <div class="sub-bank-actions">
+                <button class="sub-bank-submit" type="submit" data-en="Sign In" data-ar="تسجيل الدخول">Sign In</button>
+                <button class="sub-bank-cancel" type="button" onclick="document.getElementById('subAiLogin').close()" data-en="Cancel" data-ar="إلغاء">Cancel</button>
+            </div>
+        </form>
+    </dialog>
     <!-- Games Content -->
     <div id="games-section" class="content-section">
         <div class="games-content">
@@ -7098,7 +7128,49 @@
             el.textContent = subIsArabic() ? ar : en;
         }
 
+        const subAiAmount = () => Number(document.querySelector('input[name="retro-ai-credit"]:checked')?.value || 50);
+        let _subAiCheckoutReady = false;
+        function subSelectAiCredit() {
+            if (_subAddonMode !== 'credits' || _subPayAnimating || _subBankRequest || document.getElementById('subBankSubmit')?.disabled) return;
+            _subSubmissionToken = subCreateSubmissionToken();
+            subRenderSummary();
+        }
+        async function subOpenAiCredits() {
+            if (_subPayAnimating || document.getElementById('subPayScreen')?.style.display !== 'none') return;
+            const entry = _subPaySession;
+            let session, available = false;
+            try {
+                session = (await initializeSupabase()?.auth.getSession())?.data.session;
+                const response = await fetch(`${SUPABASE_URL}/functions/v1/retro-ai`, {
+                    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || SUPABASE_ANON_KEY}` },
+                    signal: AbortSignal.timeout(5000)
+                });
+                available = response.ok && (await response.json()).available === true;
+            } catch (_) {}
+            if (entry !== _subPaySession || !document.getElementById('main-section')?.classList.contains('active')) return;
+            if (available && !session?.access_token) {
+                const dialog = document.getElementById('subAiLogin');
+                if (!dialog.open) dialog.showModal();
+                return;
+            }
+            subShowPayScreen(null, 'credits', available);
+        }
+        async function subAiSignIn(event) {
+            event.preventDefault();
+            const form = event.currentTarget, dialog = document.getElementById('subAiLogin');
+            const button = form.querySelector('[type="submit"]');
+            if (button.disabled) return;
+            button.disabled = true;
+            try {
+                const client = await initializeSupabase();
+                const result = await client.auth.signInWithPassword({ email: form.elements.email.value.trim(), password: form.elements.password.value });
+                if (result.error || !result.data.session) throw Error();
+                if (dialog.open) { dialog.close(); await subOpenAiCredits(); }
+            } catch { showErrorToast(subIsArabic() ? 'تعذر تسجيل الدخول' : 'Sign In Failed'); }
+            finally { form.elements.password.value = ''; button.disabled = false; }
+        }
         function subTotalSar() {
+            if (_subAddonMode === 'credits') return subAiAmount();
             const codes = window.RetroCodes?.offer();
             if (codes) return codes.sar;
             const plan = SUB_PLANS[_subSelectedPlan];
@@ -7150,6 +7222,30 @@
         // Re-paints title, add-on option states, amount card, IBAN transfer
         // hint, submit label and PayPal availability from the current state.
         function subRenderSummary() {
+            const credits = _subAddonMode === 'credits';
+            const preview = credits && !_subAiCheckoutReady;
+            document.getElementById('subPayScreen')?.classList.toggle('sub-ai-preview', preview);
+            const previewMessage = document.getElementById('subAiCreditPreview');
+            if (previewMessage) previewMessage.hidden = !preview;
+            const options = document.getElementById('subAiCreditOptions');
+            if (options) {
+                options.style.display = credits ? 'grid' : 'none';
+                options.querySelectorAll('label').forEach(row => {
+                    const input = row.querySelector('input');
+                    input.disabled = _subPayAnimating || !!_subBankRequest || !!document.getElementById('subBankSubmit')?.disabled;
+                    row.classList.toggle('active', input.checked);
+                });
+            }
+            const buyer = document.getElementById('subBankEmail');
+            if (buyer) buyer.readOnly = credits;
+            if (credits) {
+                const amount = subAiAmount();
+                subSetBilingual(document.getElementById('subPayPlanLabel'), `AI Credits · ${amount} SAR`, `رصيد الذكاء الاصطناعي · ${amount} ريال`);
+                const submit = document.getElementById('subBankSubmit');
+                if (submit && !submit.disabled) subSetBilingual(submit, `Submit · ${amount} SAR`, `إرسال · ${amount} ريال`);
+                window.RetroPayments?.render();
+                return;
+            }
             const plan = SUB_PLANS[_subSelectedPlan] || null;
             const mode = _subAddonMode;
             const total = subTotalSar();
@@ -7207,13 +7303,22 @@
             subRenderSummary();
         }
 
-        function subShowPayScreen(planKey, addonMode = null) {
+        function subShowPayScreen(planKey, addonMode = null, aiCheckoutReady = false) {
             const hasPlan = !!SUB_PLANS[planKey];
-            if (_subPayAnimating || !hasPlan) return;
+            if (_subPayAnimating || (!hasPlan && addonMode !== 'credits')) return;
             _subPayAnimating = true;
             _subPaySession++;
             _subSelectedPlan = hasPlan ? planKey : null;
             _subAddonMode = addonMode;
+            _subAiCheckoutReady = addonMode === 'credits' && aiCheckoutReady === true;
+            if (addonMode === 'credits') {
+                const first = document.querySelector('input[name="retro-ai-credit"][value="50"]');
+                if (first) first.checked = true;
+                void Promise.resolve(initializeSupabase()).then(client => client?.auth.getSession()).then(result => {
+                    const field = document.getElementById('subBankEmail');
+                    if (_subAddonMode === 'credits' && field) field.value = result?.data.session?.user.email || '';
+                }).catch(() => {});
+            }
             _subCinemaMonths = 3;
             window.RetroPayments?.begin();
             subTierCards().forEach(card => {
@@ -7232,7 +7337,10 @@
                 document.getElementById('subPayMethodRajhi')?.classList.add('active');
                 document.querySelector('#subPayScreen .sub-pay-methods')?.classList.add('has-selection');
                 const ibanText = document.getElementById('subBankIbanText');
-                if (ibanText) { ibanText.textContent = SUB_BANK_IBANS.rajhi.display; ibanText.style.opacity = '1'; }
+                if (ibanText) {
+                    ibanText.textContent = addonMode === 'credits' && !_subAiCheckoutReady ? '' : SUB_BANK_IBANS.rajhi.display;
+                    ibanText.style.opacity = '1';
+                }
                 const form = document.getElementById('subBankForm');
                 if (form) { form.style.display = 'flex'; form.classList.remove('sub-enter'); }
                 subClearReceipt();
@@ -7320,7 +7428,9 @@
             if (window.RetroCodes?.busy()) return;
             const plan = SUB_PLANS[_subSelectedPlan];
             const bank = _subSelectedBank;
-            if ((!plan && _subAddonMode !== 'only') || bank !== 'rajhi' || _subPayAnimating || _subReceiptTransitioning) return;
+            const credits = _subAddonMode === 'credits';
+            if (credits && !_subAiCheckoutReady) return;
+            if ((!plan && _subAddonMode !== 'only' && !credits) || bank !== 'rajhi' || _subPayAnimating || _subReceiptTransitioning) return;
             if (!window.RetroPayments?.offersReady() && (window.RetroCodes?.enabled() || _subAddonMode === 'only' || (_subAddonMode === 'add' && ['dark_knight', 'devil_hunter'].includes(_subSelectedPlan)))) {
                 showErrorToast(subIsArabic() ? 'العرض غير متاح' : 'Offer Unavailable'); return;
             }
@@ -7334,7 +7444,7 @@
                 return;
             }
             let sharingRequest;
-            try { sharingRequest = await window.RetroSharing?.validateCheckout(); }
+            try { if (!credits) sharingRequest = await window.RetroSharing?.validateCheckout(); }
             catch (error) { showErrorToast(error.message); return; }
             const submitBtn = document.getElementById('subBankSubmit');
             if (submitBtn?.disabled) return;
@@ -7344,22 +7454,26 @@
                     submitBtn.disabled = true;
                     submitBtn.textContent = subIsArabic() ? 'جارٍ الرفع…' : 'Uploading…';
                 }
+                if (credits) subRenderSummary();
                 document.getElementById('subReceiptUpload')?.classList.add('is-uploading');
                 subSetUploadProgress(0);
                 // "only" = the add-on by itself; "add" = tier + add-on in one transfer.
-                const claimPlan = _subAddonMode === 'only' ? subCinemaOffer().key : plan.key;
+                const claimPlan = credits ? 'ai_credits_' + subAiAmount() : _subAddonMode === 'only' ? subCinemaOffer().key : plan.key;
                 const claimAddon = _subAddonMode === 'add' ? window.RetroPayments.planInfo().addonKey : null;
                 if (!_subSubmissionToken) _subSubmissionToken = subCreateSubmissionToken();
                 const formData = new FormData();
                 formData.append('bank', bank);
                 formData.append('plan', claimPlan);
+                if (credits) formData.append('purchase_kind', 'ai_credits');
                 if (claimAddon) formData.append('addon', claimAddon);
                 formData.append('email', email);
                 if (sharingRequest) formData.append('sharing_email', sharingRequest.email);
                 formData.append('submission_token', _subSubmissionToken);
                 formData.append('receipt', _subReceiptFile, _subReceiptFile.name);
 
-                const paymentToken = await window.RetroPayments?.prepare(formData);
+                const paymentToken = credits ? (await initializeSupabase()?.auth.getSession())?.data.session?.access_token
+                    : await window.RetroPayments?.prepare(formData);
+                if (credits && !paymentToken) { showErrorToast(subIsArabic() ? 'سجل الدخول أولاً' : 'Sign In First'); return; }
                 if (requestSession !== _subPaySession) return;
                 const response = await subSendBankTransfer(formData, paymentToken);
                 const data = response.data || {};
@@ -7380,7 +7494,7 @@
                 subSetUploadProgress(100);
                 window.RetroPayments?.refresh();
                 const claimCode = String(data.claim_code || '');
-                showToast(subIsArabic()
+                showToast(credits ? (subIsArabic() ? 'بانتظار الموافقة' : 'Pending Approval') : subIsArabic()
                     ? `تم إرسال الإيصال${claimCode ? ` — رقم الطلب ${claimCode}` : ''}`
                     : `Receipt submitted${claimCode ? ` — Claim ${claimCode}` : ''}`, 'success');
                 if (requestSession === _subPaySession) subPayBack();
@@ -7396,6 +7510,7 @@
                     submitBtn.disabled = false;
                     submitBtn.textContent = subSubmitLabel();
                 }
+                if (credits && requestSession === _subPaySession) subRenderSummary();
             }
         }
 
