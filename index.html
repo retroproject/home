@@ -1055,10 +1055,6 @@
         #subAiCreditOptions label { position: relative; }
         #subAiCreditOptions input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; }
         #subAiCreditOptions label:has(input:focus-visible) { outline: 2px solid #dc143c; }
-        #subAiCreditPreview:not([hidden]) { display: block; font-weight: 700; text-align: center; }
-        #subPayScreen.sub-ai-preview .sub-pay-methods,
-        #subPayScreen.sub-ai-preview #subBankForm > :not(.sub-bank-actions),
-        #subPayScreen.sub-ai-preview #subBankSubmit { display: none; }
         .sub-addon-link {
             cursor: pointer; font-family: 'Orbitron', monospace; font-size: 1.3rem; font-weight: 900;
             letter-spacing: 0.5px; display: inline-flex; align-items: center;
@@ -6053,7 +6049,6 @@
                 <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="150" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="150 SAR" data-ar="150 ريال">150 SAR</span></label>
                 <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="200" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="200 SAR" data-ar="200 ريال">200 SAR</span></label>
             </div>
-            <div id="subAiCreditPreview" role="status" data-en="Purchases not available yet" data-ar="الشراء غير متاح حالياً" hidden>Purchases not available yet</div>
             <div id="subBankForm" class="sub-bank-form" style="display: none;">
                 <div class="sub-bank-iban" id="subBankIban" onclick="subCopyIban()" title="Click to copy IBAN">
                     <span id="subBankIbanText"></span>
@@ -7122,27 +7117,23 @@
 
         const subAiAmount = () => Number(document.querySelector('input[name="retro-ai-credit"]:checked')?.value || 50);
         let _subAiQuote = null;
-        let _subAiCheckoutReady = false;
         function subSelectAiCredit() {
             if (_subAddonMode !== 'credits' || _subPayAnimating || _subBankRequest || document.getElementById('subBankSubmit')?.disabled) return;
             subRenderSummary();
         }
-        async function subOpenAiCredits() {
+        function subOpenAiCredits() {
             if (_subPayAnimating || document.getElementById('subPayScreen')?.style.display !== 'none') return;
-            const entry = _subPaySession;
-            let quote = null;
-            try {
-                const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-bank-transfer-web?action=ai_quote`, {
-                    method: 'POST',
-                    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-                    signal: AbortSignal.timeout(5000)
-                });
-                const result = response.ok && await response.json();
-                if (result?.id && result.proof) quote = result;
-            } catch (_) {}
-            if (entry !== _subPaySession || !document.getElementById('main-section')?.classList.contains('active')) return;
-            _subAiQuote = quote;
-            subShowPayScreen(null, 'credits', !!quote);
+            subShowPayScreen(null, 'credits');
+        }
+        async function subRequestAiQuote() {
+            const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-bank-transfer-web?action=ai_quote`, {
+                method: 'POST',
+                headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+                signal: AbortSignal.timeout(5000)
+            });
+            const quote = response.ok && await response.json();
+            if (!quote?.id || !quote.proof) throw new Error('AI checkout token unavailable');
+            return quote;
         }
         function subTotalSar() {
             if (_subAddonMode === 'credits') return subAiAmount();
@@ -7199,10 +7190,6 @@
         function subRenderSummary() {
             const credits = _subAddonMode === 'credits';
             document.getElementById('subPayScreen')?.classList.toggle('ai-credit-checkout', credits);
-            const preview = credits && !_subAiCheckoutReady;
-            document.getElementById('subPayScreen')?.classList.toggle('sub-ai-preview', preview);
-            const previewMessage = document.getElementById('subAiCreditPreview');
-            if (previewMessage) previewMessage.hidden = !preview;
             const options = document.getElementById('subAiCreditOptions');
             if (options) {
                 options.style.display = credits ? 'grid' : 'none';
@@ -7289,14 +7276,14 @@
             subRenderSummary();
         }
 
-        function subShowPayScreen(planKey, addonMode = null, aiCheckoutReady = false) {
+        function subShowPayScreen(planKey, addonMode = null) {
             const hasPlan = !!SUB_PLANS[planKey];
             if (_subPayAnimating || (!hasPlan && addonMode !== 'credits')) return;
             _subPayAnimating = true;
             _subPaySession++;
             _subSelectedPlan = hasPlan ? planKey : null;
             _subAddonMode = addonMode;
-            _subAiCheckoutReady = addonMode === 'credits' && aiCheckoutReady === true;
+            _subAiQuote = null;
             if (addonMode === 'credits') {
                 const first = document.querySelector('input[name="retro-ai-credit"][value="50"]');
                 if (first) first.checked = true;
@@ -7320,7 +7307,7 @@
                 document.querySelector('#subPayScreen .sub-pay-methods')?.classList.add('has-selection');
                 const ibanText = document.getElementById('subBankIbanText');
                 if (ibanText) {
-                    ibanText.textContent = addonMode === 'credits' && !_subAiCheckoutReady ? '' : SUB_BANK_IBANS.rajhi.display;
+                    ibanText.textContent = SUB_BANK_IBANS.rajhi.display;
                     ibanText.style.opacity = '1';
                 }
                 const form = document.getElementById('subBankForm');
@@ -7411,8 +7398,6 @@
             const plan = SUB_PLANS[_subSelectedPlan];
             const bank = _subSelectedBank;
             const credits = _subAddonMode === 'credits';
-            if (credits && !_subAiCheckoutReady) return;
-            if (credits && !_subAiQuote?.id) return;
             if ((!plan && _subAddonMode !== 'only' && !credits) || bank !== 'rajhi' || _subPayAnimating || _subReceiptTransitioning) return;
             if (!window.RetroPayments?.offersReady() && (window.RetroCodes?.enabled() || _subAddonMode === 'only' || (_subAddonMode === 'add' && ['dark_knight', 'devil_hunter'].includes(_subSelectedPlan)))) {
                 showErrorToast(subIsArabic() ? 'العرض غير متاح' : 'Offer Unavailable'); return;
@@ -7449,16 +7434,19 @@
                 const formData = new FormData();
                 formData.append('bank', bank);
                 formData.append('plan', claimPlan);
-                if (credits) {
-                    formData.append('purchase_kind', 'ai_credits');
-                    formData.append('ai_quote_proof', _subAiQuote.proof);
-                }
+                if (credits) formData.append('purchase_kind', 'ai_credits');
                 if (claimAddon) formData.append('addon', claimAddon);
                 formData.append('email', email);
                 if (sharingRequest) formData.append('sharing_email', sharingRequest.email);
-                formData.append('submission_token', credits ? _subAiQuote.id : _subSubmissionToken);
                 formData.append('receipt', _subReceiptFile, _subReceiptFile.name);
 
+                if (credits) {
+                    const quote = _subAiQuote || await subRequestAiQuote();
+                    if (requestSession !== _subPaySession) return;
+                    _subAiQuote = quote;
+                    formData.append('ai_quote_proof', quote.proof);
+                }
+                formData.append('submission_token', credits ? _subAiQuote.id : _subSubmissionToken);
                 const paymentToken = credits ? null : await window.RetroPayments?.prepare(formData);
                 if (requestSession !== _subPaySession) return;
                 const response = await subSendBankTransfer(formData, paymentToken);
