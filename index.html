@@ -11131,6 +11131,7 @@
             loadGameData();
             updateLanguageContent();
             handlePayPalLifetimeReturn();
+            if (window.location.hash === '#ai-credits') subOpenAiCredits();
 
             // Fade in page after everything is loaded
             setTimeout(() => {
