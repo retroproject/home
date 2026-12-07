@@ -1052,9 +1052,7 @@
         body.arabic-mode .sub-addon-label, body.arabic-mode .sub-addon-price { font-family: 'Cairo', sans-serif; }
         .sub-addon-link-row { justify-content: center !important; margin-top: -0.4rem; }
         #subAiCreditOptions { width: 100%; max-width: 520px; gap: 0.5rem; }
-        #subAiCreditOptions .sub-addon-option { position: relative; transition: border-color 800ms ease, background-color 800ms ease, box-shadow 800ms ease; }
-        @media (prefers-reduced-motion: reduce) { #subAiCreditOptions .sub-addon-option { transition: none; } }
-        #subAiCreditOptions .sub-ai-credit-total { margin-inline-start: auto; text-align: end; white-space: nowrap; color: #fff; }
+        #subAiCreditOptions label { position: relative; }
         #subAiCreditOptions input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; }
         #subAiCreditOptions label:has(input:focus-visible) { outline: 2px solid #dc143c; }
         .sub-addon-link {
@@ -6046,10 +6044,10 @@
                 </button>
             </div>
             <div id="subAiCreditOptions" role="radiogroup" aria-label="AI Credits" style="display: none;">
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="50" checked onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="50 SAR" data-ar="50 ريال">50 SAR</span><span class="sub-addon-label sub-ai-credit-total" data-en="50 credits" data-ar="50 رصيدًا">50 credits</span></label>
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="100" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="100 SAR" data-ar="100 ريال">100 SAR</span><span class="sub-addon-label sub-ai-credit-total" data-en="120 credits" data-ar="120 رصيدًا">120 credits</span></label>
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="150" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="150 SAR" data-ar="150 ريال">150 SAR</span><span class="sub-addon-label sub-ai-credit-total" data-en="180 credits" data-ar="180 رصيدًا">180 credits</span></label>
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="200" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="200 SAR" data-ar="200 ريال">200 SAR</span><span class="sub-addon-label sub-ai-credit-total" data-en="250 credits" data-ar="250 رصيدًا">250 credits</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="50" checked onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="50 SAR" data-ar="50 ريال">50 SAR</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="100" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="100 SAR" data-ar="100 ريال">100 SAR</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="150" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="150 SAR" data-ar="150 ريال">150 SAR</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="200" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="200 SAR" data-ar="200 ريال">200 SAR</span></label>
             </div>
             <div id="subBankForm" class="sub-bank-form" style="display: none;">
                 <div class="sub-bank-iban" id="subBankIban" onclick="subCopyIban()" title="Click to copy IBAN">
