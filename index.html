@@ -7386,7 +7386,7 @@
             }
             const viaVisa = bank === 'creators_visa';
             const arabic = document.body.classList.contains('arabic-mode');
-            const destination = viaVisa ? (arabic ? 'ادفع عبر Creators.sa' : 'Pay on Creators.sa') : SUB_BANK_IBANS.rajhi.display;
+            const destination = viaVisa ? (arabic ? 'ادفع عبر كريترز' : 'Pay on Creators.sa') : SUB_BANK_IBANS.rajhi.display;
             document.getElementById('subPayMethodVisa')?.classList.toggle('active', viaVisa);
             document.getElementById('subBankIban').title = viaVisa ? destination : 'Click to copy IBAN';
             document.getElementById('subPayMethodStc')?.classList.toggle('active', bank === 'stc');
