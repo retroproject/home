@@ -7373,7 +7373,18 @@
             const available = subVisaAvailable();
             visa.hidden = !available;
             visa.style.display = available ? '' : 'none';
-            if (!available && _subSelectedBank === 'creators_visa') subSelectBank('rajhi');
+            if (_subSelectedBank !== 'creators_visa') return;
+            if (!available) {
+                subSelectBank('rajhi');
+            } else if (!_subIbanSwapTimer) {
+                const label = subVisaLabel();
+                document.getElementById('subBankIbanText').textContent = label;
+                document.getElementById('subBankIban').title = label;
+            }
+        }
+
+        function subVisaLabel() {
+            return document.body.classList.contains('arabic-mode') ? 'ادفع عبر كريترز' : 'Pay on Creators.sa';
         }
 
         function subSelectBank(bank, openVisa = false) {
@@ -7385,10 +7396,9 @@
                 _subSubmissionToken = subCreateSubmissionToken();
             }
             const viaVisa = bank === 'creators_visa';
-            const arabic = document.body.classList.contains('arabic-mode');
-            const destination = viaVisa ? (arabic ? 'ادفع عبر كريترز' : 'Pay on Creators.sa') : SUB_BANK_IBANS.rajhi.display;
+            const destination = () => viaVisa ? subVisaLabel() : SUB_BANK_IBANS.rajhi.display;
             document.getElementById('subPayMethodVisa')?.classList.toggle('active', viaVisa);
-            document.getElementById('subBankIban').title = viaVisa ? destination : 'Click to copy IBAN';
+            document.getElementById('subBankIban').title = viaVisa ? destination() : 'Click to copy IBAN';
             document.getElementById('subPayMethodStc')?.classList.toggle('active', bank === 'stc');
             document.getElementById('subPayMethodRajhi')?.classList.toggle('active', bank === 'rajhi');
             document.querySelector('#subPayScreen .sub-pay-methods')?.classList.add('has-selection');
@@ -7398,11 +7408,11 @@
                 ibanText.style.opacity = '0';
                 _subIbanSwapTimer = setTimeout(() => {
                     _subIbanSwapTimer = null;
-                    ibanText.textContent = destination;
+                    ibanText.textContent = destination();
                     ibanText.style.opacity = '1';
                 }, 200);
             } else if (ibanText) {
-                ibanText.textContent = destination;
+                ibanText.textContent = destination();
                 ibanText.style.opacity = '1';
             }
             _subSelectedBank = bank;
