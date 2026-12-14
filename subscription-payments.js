@@ -205,6 +205,7 @@
         finally { state.busy = false; if (state.dirty) { state.dirty = false; queueMicrotask(refresh); } }
     }
     window.RetroPayments = { amount, planInfo, offersReady, assertOfferReady, render, begin, prepare, refresh, openPayment, openNotice,
+        allowsVisa: () => !state.payment && state.mode === 'full',
         hasPayment: () => !!state.payment, setFullPayment() { state.mode = 'full'; state.payment = null; } };
     new MutationObserver(render).observe(document.getElementById('subBankSubmit'), { attributes:true, attributeFilter:['disabled'] });
     new MutationObserver(render).observe(document.getElementById('subPayScreen'), { attributes:true, attributeFilter:['style'] });
