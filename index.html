@@ -7363,6 +7363,7 @@
         }
 
         function subVisaAvailable() {
+            if (_subAddonMode === 'credits') return true;
             return !!_subSelectedPlan && !_subAddonMode && window.RetroPayments?.allowsVisa() &&
                 !window.RetroCodes?.enabled();
         }
