@@ -107,6 +107,11 @@
         }
 
 
+        /* Keep the bottom of the desktop artwork visible on ultrawide screens. */
+        @media (min-width: 1025px) and (min-aspect-ratio: 2/1) {
+            body { background-position: center bottom; }
+        }
+
         /* Arabic mode styles */
         body.arabic-mode {
             font-family: 'Cairo', sans-serif;
