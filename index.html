@@ -6046,12 +6046,12 @@
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                     <span class="sub-pay-icon-fallback" style="display: none; background: #4F008C; color: #fff;">stc</span>
                 </button>
-                <button type="button" class="sub-pay-method" id="subPayMethodRajhi" hidden title="Al Rajhi Bank" onclick="subSelectBank('rajhi')">
+                <button type="button" class="sub-pay-method" id="subPayMethodRajhi" title="Al Rajhi Bank" onclick="subSelectBank('rajhi')">
                     <img src="icons/alrajhi-bank.jpg" alt="Al Rajhi Bank"
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                     <span class="sub-pay-icon-fallback" style="display: none; background: #fff; color: #221AFB;">Rajhi</span>
                 </button>
-                <button type="button" class="sub-pay-method" id="subPayMethodVisa" title="Visa" hidden onclick="subSelectBank('creators_visa')">
+                <button type="button" class="sub-pay-method" id="subPayMethodVisa" aria-label="Visa" hidden onclick="subSelectBank('creators_visa')">
                     <img src="icons/creators-visa.png" alt="Visa">
                 </button>
                 <button type="button" class="sub-pay-method" id="subPayMethodPaypal" title="PayPal" hidden disabled aria-disabled="true" style="display: none;" onclick="subPayWithPayPal()">
@@ -7395,7 +7395,8 @@
             rajhi.classList.toggle('active', bank === 'rajhi');
             visa.parentElement.classList.toggle('has-selection', !!bank);
             document.getElementById('subBankForm').classList.toggle('payment-unavailable', !bank);
-            row.title = bank === 'rajhi' ? 'Click to copy IBAN' : label;
+            if (bank === 'rajhi') row.title = 'Click to copy IBAN';
+            else row.removeAttribute('title');
             row.classList.toggle('copy-iban', bank === 'rajhi');
             row.setAttribute('role', bank === 'creators_visa' ? 'link' : bank ? 'button' : 'status');
             row.tabIndex = bank ? 0 : -1;
