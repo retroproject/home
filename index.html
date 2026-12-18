@@ -6061,10 +6061,10 @@
                 </button>
             </div>
             <div id="subAiCreditOptions" role="radiogroup" aria-label="AI Credits" style="display: none;">
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="50" checked onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="50 SAR" data-ar="50 ريال">50 SAR</span></label>
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="100" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="100 SAR" data-ar="100 ريال">100 SAR</span></label>
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="150" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="150 SAR" data-ar="150 ريال">150 SAR</span></label>
-                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="200" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="200 SAR" data-ar="200 ريال">200 SAR</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="15" checked onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="15 USD" data-ar="15 دولار">15 USD</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="30" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="30 USD" data-ar="30 دولار">30 USD</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="50" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="50 USD" data-ar="50 دولار">50 USD</span></label>
+                <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="100" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="100 USD" data-ar="100 دولار">100 USD</span></label>
             </div>
             <div id="subBankForm" class="sub-bank-form" style="display: none;">
                 <div class="sub-bank-iban" id="subBankIban" role="link" tabindex="0" onclick="subCopyIban()" onkeydown="if (event.key === 'Enter') {event.preventDefault(); this.click();}">
@@ -6122,7 +6122,7 @@
                     onclick="subShowPayScreen('dark_knight')">
                         <h3 class="tier-name" data-en="Dark Knight" data-ar="الفارس المظلم">Dark Knight</h3>
                         <div class="tier-details">
-                            <div class="price" data-en="60 SAR" data-ar="60 ريال">60 SAR</div>
+                            <div class="price" data-en="15 USD" data-ar="15 دولار">15 USD</div>
                             <div class="duration-label" data-en="Month · 2 Devices" data-ar="شهر · جهازين">Month</div>
                         </div>
                     </div>
@@ -6131,7 +6131,7 @@
                     onclick="subShowPayScreen('devil_hunter')">
                         <h3 class="tier-name" data-en="Devil Hunter" data-ar="صائد الشياطين">Devil Hunter</h3>
                         <div class="tier-details">
-                            <div class="price" data-en="120 SAR" data-ar="120 ريال">120 SAR</div>
+                            <div class="price" data-en="30 USD" data-ar="30 دولار">30 USD</div>
                             <div class="duration-label" data-en="3 Months · 2 Devices" data-ar="٣ أشهر · جهازين">3 Months</div>
                         </div>
                     </div>
@@ -6142,7 +6142,7 @@
                     onclick="subShowPayScreen('dark_slayer')">
                         <h3 class="tier-name" data-en="Dark Slayer" data-ar="قاتل الظلام">Dark Slayer</h3>
                         <div class="tier-details">
-                            <div class="price" data-en="400 SAR" data-ar="400 ريال">400 SAR</div>
+                            <div class="price" data-en="100 USD" data-ar="100 دولار">100 USD</div>
                             <div class="duration-label" data-en="Year · 2 Devices" data-ar="سنه · جهازين">Year</div>
                         </div>
                     </div>
@@ -6150,7 +6150,7 @@
                     onclick="subShowPayScreen('son_of_sparda')">
                         <h3 class="tier-name" data-en="Son of Sparda" data-ar="ابن سباردا">Son of Sparda</h3>
                         <div class="tier-details">
-                            <div class="price" data-en="600 SAR" data-ar="600 ريال">600 SAR</div>
+                            <div class="price" data-en="150 USD" data-ar="150 دولار">150 USD</div>
                             <div class="duration-label" data-en="2 Years · 2 Devices" data-ar="سنتان · جهازين">2 Years</div>
                         </div>
                     </div>
@@ -6918,10 +6918,10 @@
         // Ported 1:1 from the Retro Project app; PayPal keeps the site's
         // checkout, STC/Rajhi collect a bank-transfer claim.
         const SUB_PLANS = {
-            dark_knight:   { labelEn: '1 Month', labelAr: 'شهر واحد', sar: 60, key: 'regular_1m_2026', paypal: 'DARK_KNIGHT_MONTHLY' },
-            devil_hunter:  { labelEn: '3 Months', labelAr: '٣ أشهر', sar: 120, key: 'regular_3m_2026', paypal: 'DEVIL_HUNTER_QUARTERLY' },
-            dark_slayer:   { labelEn: '12 Months', labelAr: '١٢ شهرًا', sar: 400, key: 'regular_12m_2026', paypal: 'DARK_SLAYER_YEARLY' },
-            son_of_sparda: { labelEn: '2 Years', labelAr: 'سنتان', sar: 600, key: 'regular_24m_2026' }
+            dark_knight:   { labelEn: '1 Month', labelAr: 'شهر واحد', sar: 60, usd: 15, usdKey: 'regular_usd_1m', key: 'regular_1m_2026', paypal: 'DARK_KNIGHT_MONTHLY' },
+            devil_hunter:  { labelEn: '3 Months', labelAr: '٣ أشهر', sar: 120, usd: 30, usdKey: 'regular_usd_3m', key: 'regular_3m_2026', paypal: 'DEVIL_HUNTER_QUARTERLY' },
+            dark_slayer:   { labelEn: '12 Months', labelAr: '١٢ شهرًا', sar: 400, usd: 100, usdKey: 'regular_usd_12m', key: 'regular_12m_2026', paypal: 'DARK_SLAYER_YEARLY' },
+            son_of_sparda: { labelEn: '2 Years', labelAr: 'سنتان', sar: 600, usd: 150, usdKey: 'regular_usd_24m', key: 'regular_24m_2026' }
         };
         const SUB_BANK_IBANS = {
             stc:   { display: 'SA96 7800 0000 0013 2293 2703', copy: 'SA9678000000001322932703' },
@@ -7134,7 +7134,7 @@
             el.textContent = subIsArabic() ? ar : en;
         }
 
-        const subAiAmount = () => Number(document.querySelector('input[name="retro-ai-credit"]:checked')?.value || 50);
+        const subAiAmount = () => Number(document.querySelector('input[name="retro-ai-credit"]:checked')?.value || 15);
         let _subAiQuote = null;
         function subSelectAiCredit() {
             if (_subAddonMode !== 'credits' || _subPayAnimating || _subBankRequest || document.getElementById('subBankSubmit')?.disabled) return;
@@ -7154,8 +7154,14 @@
             if (!quote?.id || !quote.proof) throw new Error('AI checkout token unavailable');
             return quote;
         }
+        function subUsesUsd() {
+            return _subAddonMode === 'credits' || (!!_subSelectedPlan && !_subAddonMode &&
+                !window.RetroPayments?.hasPayment?.() && !window.RetroCodes?.enabled());
+        }
+
         function subTotalSar() {
             if (_subAddonMode === 'credits') return subAiAmount();
+            if (subVisaAvailable()) return SUB_PLANS[_subSelectedPlan].usd;
             const codes = window.RetroCodes?.offer();
             if (codes) return codes.sar;
             const plan = SUB_PLANS[_subSelectedPlan];
@@ -7201,7 +7207,7 @@
 
         function subSubmitLabel() {
             const total = subTotalSar();
-            return subIsArabic() ? `إرسال · ${total} ريال` : `Submit · ${total} SAR`;
+            return subIsArabic() ? `إرسال · ${total} ${subUsesUsd() ? 'دولار' : 'ريال'}` : `Submit · ${total} ${subUsesUsd() ? 'USD' : 'SAR'}`;
         }
 
         // Re-paints title, add-on option states, amount card, IBAN transfer
@@ -7232,10 +7238,10 @@
             }
             if (credits) {
                 const amount = subAiAmount();
-                subSetBilingual(document.getElementById('subPayPlanLabel'), `AI Credits · ${amount} SAR`,
-                    `رصيد الذكاء الاصطناعي · ${amount} ريال`);
+                subSetBilingual(document.getElementById('subPayPlanLabel'), `AI Credits · ${amount} USD`,
+                    `رصيد الذكاء الاصطناعي · ${amount} دولار`);
                 const submit = document.getElementById('subBankSubmit');
-                if (submit && !submit.disabled) subSetBilingual(submit, `Submit · ${amount} SAR`, `إرسال · ${amount} ريال`);
+                if (submit && !submit.disabled) subSetBilingual(submit, `Submit · ${amount} USD`, `إرسال · ${amount} دولار`);
                 window.RetroPayments?.render();
                 return;
             }
@@ -7251,7 +7257,7 @@
             } else if (mode === 'add' && plan) {
                 subSetBilingual(label, `${plan.labelEn} + ${SUB_ADDON.labelEn} · ${total} SAR`, `${plan.labelAr} + ${SUB_ADDON.labelAr} · ${total} ريال`);
             } else if (plan) {
-                subSetBilingual(label, `${plan.labelEn} · ${plan.sar} SAR`, `${plan.labelAr} · ${plan.sar} ريال`);
+                subSetBilingual(label, `${plan.labelEn} · ${total} ${subUsesUsd() ? 'USD' : 'SAR'}`, `${plan.labelAr} · ${total} ${subUsesUsd() ? 'دولار' : 'ريال'}`);
             }
 
             // Base plans use the optional upgrade; standalone purchases select a term.
@@ -7264,7 +7270,7 @@
 
             const submitBtn = document.getElementById('subBankSubmit');
             if (submitBtn && !submitBtn.disabled) {
-                subSetBilingual(submitBtn, `Submit · ${total} SAR`, `إرسال · ${total} ريال`);
+                subSetBilingual(submitBtn, `Submit · ${total} ${subUsesUsd() ? 'USD' : 'SAR'}`, `إرسال · ${total} ${subUsesUsd() ? 'دولار' : 'ريال'}`);
             }
 
             // PayPal is only for the plain tiers — it just dims while a 4K option is on
@@ -7305,7 +7311,7 @@
             _subAddonMode = addonMode;
             _subAiQuote = null;
             if (addonMode === 'credits') {
-                const first = document.querySelector('input[name="retro-ai-credit"][value="50"]');
+                const first = document.querySelector('input[name="retro-ai-credit"][value="15"]');
                 if (first) first.checked = true;
             }
             _subCinemaMonths = 3;
@@ -7473,7 +7479,7 @@
                 document.getElementById('subReceiptUpload')?.classList.add('is-uploading');
                 subSetUploadProgress(0);
                 // "only" = the add-on by itself; "add" = tier + add-on in one transfer.
-                const claimPlan = credits ? 'ai_credits_' + subAiAmount() : _subAddonMode === 'only' ? subCinemaOffer().key : plan.key;
+                const claimPlan = credits ? 'ai_credits_usd_' + subAiAmount() : _subAddonMode === 'only' ? subCinemaOffer().key : subVisaAvailable() ? plan.usdKey : plan.key;
                 const claimAddon = _subAddonMode === 'add' ? window.RetroPayments.planInfo().addonKey : null;
                 if (!_subSubmissionToken) _subSubmissionToken = subCreateSubmissionToken();
                 const formData = new FormData();
@@ -12539,7 +12545,7 @@ function extractYouTubeVideoId(url) {
     <link rel="stylesheet" href="subscription-sharing.css?v=friend-email-1">
     <script src="subscription-sharing.js?v=20261125"></script>
 <link rel="stylesheet" href="subscription-payments.css?v=offers-20261018-2">
-<script src="subscription-payments.js?v=visa2"></script>
+<script src="subscription-payments.js?v=usd1"></script>
 <link rel="stylesheet" href="subscription-codes.css?v=offers-20261018">
 <script src="subscription-codes.js?v=20261125"></script>
 </body>

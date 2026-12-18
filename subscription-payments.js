@@ -71,13 +71,17 @@
             throw Error(tr('Offer Unavailable', 'العرض غير متاح'));
         }
     }
+    function usdPrice() {
+        return typeof SUB_PLANS !== 'undefined' && !_subAddonMode && !state.payment && !window.RetroCodes?.enabled()
+            ? SUB_PLANS[_subSelectedPlan]?.usd : null;
+    }
     function amount(total) {
         if (state.payment) return state.payment.payment_sar;
         const codes = window.RetroCodes?.offer();
         if (codes) return codes.sar;
         const plan = planInfo();
         if (!plan) return total;
-        const price = plan.base + (_subAddonMode === 'add' ? plan.addon : 0);
+        const price = usdPrice() ?? planTotal(plan);
         return state.mode === 'installments' && plan.installments ? price / 2 : price;
     }
     function render() {
@@ -87,8 +91,9 @@
         choiceTitle.textContent = tr('Payment & Installments', 'الدفع والتقسيط');
         fullText.textContent = tr('One Payment', 'دفعة واحدة'); twoText.textContent = tr('Two Monthly Payments', 'دفعتين على شهرين');
         const total = plan ? planTotal(plan) : 0;
-        fullPrice.textContent = tr(`${total} SAR`, `${total} ريال`);
-        twoPrice.textContent = tr(`${total / 2} + ${total / 2} SAR`, `${total / 2} + ${total / 2} ريال`);
+        const usd = usdPrice();
+        fullPrice.textContent = usd != null ? tr(usd+' USD', usd+' دولار') : tr(`${total} SAR`, `${total} ريال`);
+        twoPrice.textContent = usd != null ? tr((usd/2)+' + '+(usd/2)+' USD', (usd/2)+' + '+(usd/2)+' دولار') : tr(`${total / 2} + ${total / 2} SAR`, `${total / 2} + ${total / 2} ريال`);
         choice.hidden = !plan?.installments;
         choice.classList.toggle('is-fixed', !!state.payment);
         full.checked = state.mode === 'full'; two.checked = state.mode === 'installments';
@@ -114,7 +119,7 @@
         schedule.hidden = !state.payment;
         const label = document.getElementById('subPayPlanLabel');
         if (selected && label) {
-            label.textContent = tr(`${plan.labelEn} · ${amount(0)} SAR${state.mode === 'installments' && plan.installments ? ' Now' : ''}`, `${plan.labelAr} · ${amount(0)} ريال`);
+            label.textContent = tr(`${plan.labelEn} · ${usd != null ? amount(0)+' USD' : amount(0)+' SAR'}${state.mode === 'installments' && plan.installments ? ' Now' : ''}`, `${plan.labelAr} · ${usd != null ? amount(0)+' دولار' : amount(0)+' ريال'}`);
             label.removeAttribute('data-en'); label.removeAttribute('data-ar');
         }
         const submit = document.getElementById('subBankSubmit');
