@@ -4,6 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (() => {
+            const root = document.documentElement;
+            const updateDesktopScale = () => {
+                const scale = window.innerWidth <= 1024 ? 1 : Math.min(window.innerWidth / 2560, window.innerHeight / 1440);
+                root.style.setProperty('--desktop-ui-scale', String(scale));
+            };
+            updateDesktopScale();
+            window.addEventListener('resize', updateDesktopScale, { passive: true });
+        })();
+    </script>
     <title>Retro Project</title>
     <meta name="description" content="The ultimate gaming hub combining old games and modern ones in one easy console-like experience.">
     <link rel="icon" type="image/png" href="https://i.imgur.com/CnaYYTF.png">
@@ -4605,19 +4616,14 @@
             }
         }
 
-@media (min-width: 1900px) and (max-width: 1940px) {
-    html {
-        overflow-x: hidden;
-    }
-    
-    body {
-        overflow-y: auto;
-        overflow-x: hidden;
-        height: auto;
-        min-height: 100vh;
-        zoom: 0.74;
-    }
-}
+        /* Desktop UI uses a 2560 × 1440 reference; mobile retains its own layout. */
+        @media (min-width: 1025px) {
+            body {
+                zoom: var(--desktop-ui-scale, 1);
+                min-height: calc(100vh / var(--desktop-ui-scale, 1));
+                overflow-y: auto;
+            }
+        }
 
         body.arabic-mode .social-content {
             direction: rtl;
@@ -4700,23 +4706,6 @@
             transition: transform 1s ease-out;
         }
 
-        /* 4K Display (3840x2160) Simple Zoom */
-        @media (min-width: 3840px) {
-            body {
-                zoom: 1.5;
-                overflow-y: hidden;
-            }
-        }
-
-
-        /* Allow scrolling only on 2K resolution */
-        @media (min-width: 2560px) and (max-width: 2560px) {
-            body {
-                overflow-y: auto;
-                height: auto;
-                min-height: 100vh;
-            }
-        }
         /* Game Page Overlay - Responsive Design */
         .game-page-overlay {
             position: fixed;
@@ -5560,65 +5549,11 @@
             font-size: clamp(0.8rem, 2vw, 1rem);
         }
 
-        /* High resolution adjustments (4K+) */
-        @media (min-width: 2560px) {
-            .game-page-cover {
-                width: clamp(320px, 25vw, 400px);
-                height: clamp(320px, 25vw, 400px);
-            }
-            
-            .game-page-content {
-                max-width: 1000px;
-            }
-            
-            .game-info-container {
-                max-width: 800px;
-                padding: 3rem;
-            }
-        }
-
-        /* Medium resolution adjustments (1080p to 1440p) */
-        @media (min-width: 1920px) and (max-width: 2559px) {
-            .game-page-cover {
-                width: clamp(300px, 26vw, 380px);
-                height: clamp(300px, 26vw, 380px);
-            }
-        }
-
-        /* 1080p - Make it look like 2K */
-        @media (min-width: 1920px) and (max-width: 1920px) {
-            .game-page-cover {
-                width: clamp(320px, 25vw, 400px);
-                height: clamp(320px, 25vw, 400px);
-            }
-            
-            .game-page-content {
-                max-width: 1000px;
-            }
-            
-            .game-info-container {
-                max-width: 800px;
-                padding: 3rem;
-            }
-        }
-
-        /* Lower resolution adjustments (below 1080p) */
-        @media (max-width: 1919px) {
-            .game-page-cover {
-                width: clamp(320px, 25vw, 400px);
-                height: clamp(320px, 25vw, 400px);
-            }
-            
-            .game-page-content {
-                max-width: 1000px;
-                width: 90%;
-            }
-            
-            .game-info-container {
-                max-width: 800px;
-                padding: 3rem;
-            }
-            
+        /* Desktop details keep the QHD layout before viewport scaling. */
+        @media (min-width: 1025px) {
+            .game-page-cover { width: 400px; height: 400px; }
+            .game-page-content { max-width: 1000px; }
+            .game-info-container { max-width: 800px; padding: 3rem; }
         }
 
         /* Tablet adjustments */
@@ -5840,8 +5775,8 @@
             transition: all 0.3s ease;
         }
 
-        /* 4K+ Loading adjustments */
-        @media (min-width: 2560px) {
+        /* Desktop loading layout */
+        @media (min-width: 1025px) {
             .fullscreen-loading-overlay {
                 position: fixed !important;
                 top: 0 !important;
@@ -5871,7 +5806,7 @@
             }
         }
 
-        @media (max-width: 1919px) {
+        @media (max-width: 1024px) {
             .loading-circle {
                 width: 70px;
                 height: 70px;
