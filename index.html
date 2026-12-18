@@ -7379,7 +7379,7 @@
             const available = !!subVisaAvailable();
             visa.hidden = !available;
             // Removing the hidden attribute restores the optional bank transfer method.
-            const bank = available && (preferred !== 'rajhi' || rajhi.hidden)
+            const bank = available && (preferred === 'creators_visa' || rajhi.hidden)
                 ? 'creators_visa' : rajhi.hidden ? null : 'rajhi';
             const row = document.getElementById('subBankIban');
             const text = document.getElementById('subBankIbanText');
