@@ -26,9 +26,13 @@
     <!-- Fetch both language backgrounds early so the EN↔AR toggle swap is
          instant. EN is used immediately (preload), AR is used on first toggle
          (prefetch — avoids the "preloaded but not used" console warning). -->
-    <link rel="preload" as="image" href="https://db.retroproject.org/shared/S001.jpg">
-    <link rel="prefetch" as="image" href="https://db.retroproject.org/shared/S002.jpg">
-    <link rel="prefetch" as="image" href="https://db.retroproject.org/shared/S003.jpg">
+    <link rel="preload" as="image" href="https://db.retroproject.org/shared/S001.jpg" media="(min-width: 1025px) and (aspect-ratio < 2/1)">
+    <link rel="prefetch" as="image" href="https://db.retroproject.org/shared/S002.jpg" media="(min-width: 1025px) and (aspect-ratio < 2/1)">
+    <link rel="preload" as="image" href="https://db.retroproject.org/shared/S003.jpg" media="(max-width: 1024px)">
+    <link rel="preload" as="image" href="https://db.retroproject.org/shared/S004.jpg" media="(min-width: 1025px) and (min-aspect-ratio: 2/1) and (aspect-ratio < 3/1)">
+    <link rel="prefetch" as="image" href="https://db.retroproject.org/shared/S005.jpg" media="(min-width: 1025px) and (min-aspect-ratio: 2/1) and (aspect-ratio < 3/1)">
+    <link rel="preload" as="image" href="https://db.retroproject.org/shared/S006.jpg" media="(min-width: 1025px) and (min-aspect-ratio: 3/1)">
+    <link rel="prefetch" as="image" href="https://db.retroproject.org/shared/S007.jpg" media="(min-width: 1025px) and (min-aspect-ratio: 3/1)">
 
     <!-- Open Graph / Discord Embed Meta Tags -->
     <meta property="og:type" content="website">
@@ -107,15 +111,25 @@
         }
 
 
-        /* Keep the bottom of the desktop artwork visible on ultrawide screens. */
-        @media (min-width: 1025px) and (min-aspect-ratio: 2/1) {
-            body { background-position: center bottom; }
-        }
-
         /* Arabic mode styles */
         body.arabic-mode {
             font-family: 'Cairo', sans-serif;
             background-image: url('https://db.retroproject.org/shared/S002.jpg');
+        }
+
+        /* Dedicated full-height desktop artwork for wide displays. */
+        @media (min-width: 1025px) and (min-aspect-ratio: 2/1) {
+            body { background-image: url('https://db.retroproject.org/shared/S004.jpg'); }
+            body.arabic-mode { background-image: url('https://db.retroproject.org/shared/S005.jpg'); }
+        }
+
+        @media (min-width: 1025px) and (min-aspect-ratio: 3/1) {
+            body {
+                background-image: linear-gradient(to right, #0a0808 0%, #0a0808 16%, transparent 25%), url('https://db.retroproject.org/shared/S006.jpg');
+            }
+            body.arabic-mode {
+                background-image: linear-gradient(to left, #0a0808 0%, #0a0808 16%, transparent 25%), url('https://db.retroproject.org/shared/S007.jpg');
+            }
         }
 
         body.arabic-mode [data-ar],
