@@ -845,6 +845,19 @@
             transition: transform 800ms cubic-bezier(0.23, 1, 0.32, 1), opacity 800ms cubic-bezier(0.23, 1, 0.32, 1);
         }
         .sub-bank-form.sub-enter { transform: translateY(30px); opacity: 0; pointer-events: none; }
+        .sub-pay-method[hidden], #subBankForm.payment-unavailable #subReceiptUpload,
+        #subBankForm.payment-unavailable #subBankSubmit { display: none !important; }
+        #subBankForm.payment-unavailable #subBankIban { pointer-events: none; }
+        #subBankIban:not(.copy-iban) { letter-spacing: normal; font-family: inherit; }
+        #subBankIban[role="status"] { justify-content: center; }
+        #subBankIban:not(.copy-iban) .sub-copy-icon,
+        #subBankIban:not([role="link"]) .sub-open-icon { display: none; }
+        #subBankIban .sub-open-icon { flex: none; color: #f5d67a; }
+        body.arabic-mode #subBankIban:not(.copy-iban) { direction: rtl; text-align: right; }
+        body.arabic-mode #subBankIban:not(.copy-iban) #subBankIbanText {
+            font-family: 'Cairo', sans-serif;
+            font-weight: 700;
+        }
         .sub-bank-iban {
             display: flex; align-items: center; justify-content: space-between; gap: 0.8rem;
             height: 56px; box-sizing: border-box;
@@ -6032,12 +6045,12 @@
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                     <span class="sub-pay-icon-fallback" style="display: none; background: #4F008C; color: #fff;">stc</span>
                 </button>
-                <button type="button" class="sub-pay-method" id="subPayMethodRajhi" title="Al Rajhi Bank" onclick="subSelectBank('rajhi')">
+                <button type="button" class="sub-pay-method" id="subPayMethodRajhi" hidden title="Al Rajhi Bank" onclick="subSelectBank('rajhi')">
                     <img src="icons/alrajhi-bank.jpg" alt="Al Rajhi Bank"
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                     <span class="sub-pay-icon-fallback" style="display: none; background: #fff; color: #221AFB;">Rajhi</span>
                 </button>
-                <button type="button" class="sub-pay-method" id="subPayMethodVisa" title="Visa / Creators.sa" hidden onclick="subSelectBank('creators_visa', true)">
+                <button type="button" class="sub-pay-method" id="subPayMethodVisa" title="Visa" hidden onclick="subSelectBank('creators_visa')">
                     <img src="icons/creators-visa.png" alt="Visa">
                 </button>
                 <button type="button" class="sub-pay-method" id="subPayMethodPaypal" title="PayPal" hidden disabled aria-disabled="true" style="display: none;" onclick="subPayWithPayPal()">
@@ -6053,9 +6066,12 @@
                 <label class="sub-addon-option"><input type="radio" name="retro-ai-credit" value="200" onchange="subSelectAiCredit()"><span class="sub-addon-radio" aria-hidden="true"></span><span class="sub-addon-label" data-en="200 SAR" data-ar="200 ريال">200 SAR</span></label>
             </div>
             <div id="subBankForm" class="sub-bank-form" style="display: none;">
-                <div class="sub-bank-iban" id="subBankIban" onclick="subCopyIban()" title="Click to copy IBAN">
+                <div class="sub-bank-iban" id="subBankIban" role="link" tabindex="0" onclick="subCopyIban()" onkeydown="if (event.key === 'Enter') {event.preventDefault(); this.click();}">
                     <span id="subBankIbanText"></span>
-                    <span>📋</span>
+                    <svg class="sub-open-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>
+                    </svg>
+                    <span class="sub-copy-icon" aria-hidden="true">📋</span>
                 </div>
                 <div class="sub-bank-field">
                     <input type="email" id="subBankEmail" class="sub-bank-input" placeholder="Account Email"
@@ -6931,7 +6947,6 @@
         let _subSelectedBank = null;
         let _subPayAnimating = false;
         let _subPaySession = 0;
-        let _subIbanSwapTimer = null;
         let _subReceiptFile = null;
         let _subReceiptPreviewUrl = null;
         let _subReceiptSwapToken = 0;
@@ -7304,19 +7319,8 @@
                     .forEach(row => row.style.display = 'none');
                 const screen = document.getElementById('subPayScreen');
                 if (!screen) { _subPayAnimating = false; return; }
-                // Al Rajhi is the currently available bank.
-                if (_subIbanSwapTimer) { clearTimeout(_subIbanSwapTimer); _subIbanSwapTimer = null; }
-                _subSelectedBank = 'rajhi';
-                document.getElementById('subPayMethodVisa')?.classList.remove('active');
-                document.getElementById('subBankIban').title = 'Click to copy IBAN';
-                document.getElementById('subPayMethodStc')?.classList.remove('active');
-                document.getElementById('subPayMethodRajhi')?.classList.add('active');
-                document.querySelector('#subPayScreen .sub-pay-methods')?.classList.add('has-selection');
-                const ibanText = document.getElementById('subBankIbanText');
-                if (ibanText) {
-                    ibanText.textContent = SUB_BANK_IBANS.rajhi.display;
-                    ibanText.style.opacity = '1';
-                }
+                _subSelectedBank = null;
+                subSyncVisa();
                 const form = document.getElementById('subBankForm');
                 if (form) { form.style.display = 'flex'; form.classList.remove('sub-enter'); }
                 subClearReceipt();
@@ -7368,19 +7372,36 @@
                 !window.RetroCodes?.enabled();
         }
 
-        function subSyncVisa() {
+        function subSyncVisa(preferred = _subSelectedBank) {
             const visa = document.getElementById('subPayMethodVisa');
-            if (!visa) return;
-            const available = subVisaAvailable();
+            const rajhi = document.getElementById('subPayMethodRajhi');
+            const available = !!subVisaAvailable();
             visa.hidden = !available;
-            visa.style.display = available ? '' : 'none';
-            if (_subSelectedBank !== 'creators_visa') return;
-            if (!available) {
-                subSelectBank('rajhi');
-            } else if (!_subIbanSwapTimer) {
-                const label = subVisaLabel();
-                document.getElementById('subBankIbanText').textContent = label;
-                document.getElementById('subBankIban').title = label;
+            // Removing the hidden attribute restores the optional bank transfer method.
+            const bank = available && (preferred !== 'rajhi' || rajhi.hidden)
+                ? 'creators_visa' : rajhi.hidden ? null : 'rajhi';
+            const row = document.getElementById('subBankIban');
+            const text = document.getElementById('subBankIbanText');
+            const label = bank === 'creators_visa' ? subVisaLabel() : bank === 'rajhi'
+                ? SUB_BANK_IBANS.rajhi.display : document.body.classList.contains('arabic-mode')
+                ? 'الدفع غير متاح لهذا الخيار' : 'Payment unavailable for this option';
+            if (_subSelectedBank !== bank && _subSelectedBank && !_subPayAnimating) {
+                subClearReceipt();
+                _subSubmissionToken = subCreateSubmissionToken();
+            }
+            _subSelectedBank = bank;
+            visa.classList.toggle('active', bank === 'creators_visa');
+            rajhi.classList.toggle('active', bank === 'rajhi');
+            visa.parentElement.classList.toggle('has-selection', !!bank);
+            document.getElementById('subBankForm').classList.toggle('payment-unavailable', !bank);
+            row.title = bank === 'rajhi' ? 'Click to copy IBAN' : label;
+            row.classList.toggle('copy-iban', bank === 'rajhi');
+            row.setAttribute('role', bank === 'creators_visa' ? 'link' : bank ? 'button' : 'status');
+            row.tabIndex = bank ? 0 : -1;
+            if (text.textContent !== label) {
+                text.textContent = label;
+                if (!_subPayAnimating && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+                    text.animate([{opacity:0},{opacity:1}],{duration:800,easing:'ease-out'});
             }
         }
 
@@ -7388,42 +7409,11 @@
             return document.body.classList.contains('arabic-mode') ? 'ادفع عبر كريترز' : 'Pay on Creators.sa';
         }
 
-        function subSelectBank(bank, openVisa = false) {
+        function subSelectBank(bank) {
             if (_subPayAnimating || _subBankRequest || _subReceiptTransitioning ||
-                document.getElementById('subBankSubmit')?.disabled ||
-                (bank !== 'rajhi' && (bank !== 'creators_visa' || !subVisaAvailable()))) return;
-            if (bank !== _subSelectedBank) {
-                subClearReceipt();
-                _subSubmissionToken = subCreateSubmissionToken();
-            }
-            const viaVisa = bank === 'creators_visa';
-            const destination = () => viaVisa ? subVisaLabel() : SUB_BANK_IBANS.rajhi.display;
-            document.getElementById('subPayMethodVisa')?.classList.toggle('active', viaVisa);
-            document.getElementById('subBankIban').title = viaVisa ? destination() : 'Click to copy IBAN';
-            document.getElementById('subPayMethodStc')?.classList.toggle('active', bank === 'stc');
-            document.getElementById('subPayMethodRajhi')?.classList.toggle('active', bank === 'rajhi');
-            document.querySelector('#subPayScreen .sub-pay-methods')?.classList.add('has-selection');
-            const ibanText = document.getElementById('subBankIbanText');
-            if (_subIbanSwapTimer) { clearTimeout(_subIbanSwapTimer); _subIbanSwapTimer = null; }
-            if (_subSelectedBank && _subSelectedBank !== bank && ibanText) {
-                ibanText.style.opacity = '0';
-                _subIbanSwapTimer = setTimeout(() => {
-                    _subIbanSwapTimer = null;
-                    ibanText.textContent = destination();
-                    ibanText.style.opacity = '1';
-                }, 200);
-            } else if (ibanText) {
-                ibanText.textContent = destination();
-                ibanText.style.opacity = '1';
-            }
-            _subSelectedBank = bank;
-            if (viaVisa && openVisa) subOpenVisa();
-            const form = document.getElementById('subBankForm');
-            if (form && form.style.display === 'none') {
-                form.classList.add('sub-enter');
-                form.style.display = 'flex';
-                requestAnimationFrame(() => requestAnimationFrame(() => form.classList.remove('sub-enter')));
-            }
+                document.getElementById('subBankSubmit')?.disabled || bank === _subSelectedBank) return;
+            if (bank === 'rajhi' ? !document.getElementById('subPayMethodRajhi').hidden :
+                bank === 'creators_visa' && subVisaAvailable()) subSyncVisa(bank);
         }
 
         async function subPayWithPayPal() {
@@ -7437,7 +7427,7 @@
 
         function subCopyIban() {
             if (_subSelectedBank === 'creators_visa') {
-                if (!subVisaAvailable() || _subIbanSwapTimer) return;
+                if (!subVisaAvailable()) return;
                 subOpenVisa();
                 return;
             }
@@ -12548,7 +12538,7 @@ function extractYouTubeVideoId(url) {
     <link rel="stylesheet" href="subscription-sharing.css?v=friend-email-1">
     <script src="subscription-sharing.js?v=20261125"></script>
 <link rel="stylesheet" href="subscription-payments.css?v=offers-20261018-2">
-<script src="subscription-payments.js?v=d5e3a4e"></script>
+<script src="subscription-payments.js?v=visa2"></script>
 <link rel="stylesheet" href="subscription-codes.css?v=offers-20261018">
 <script src="subscription-codes.js?v=20261125"></script>
 </body>
