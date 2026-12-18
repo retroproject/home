@@ -7155,19 +7155,18 @@
             return quote;
         }
         function subUsesUsd() {
-            return _subAddonMode === 'credits' || (!!_subSelectedPlan && !_subAddonMode &&
+            return _subAddonMode === 'credits' || (!!window.RetroCodes?.enabled() && !_subAddonMode) || !!window.RetroPayments?.paymentPlan?.()?.startsWith('regular_usd_') || (!!_subSelectedPlan && !_subAddonMode &&
                 !window.RetroPayments?.hasPayment?.() && !window.RetroCodes?.enabled());
         }
 
         function subTotalSar() {
             if (_subAddonMode === 'credits') return subAiAmount();
-            if (subVisaAvailable()) return SUB_PLANS[_subSelectedPlan].usd;
-            const codes = window.RetroCodes?.offer();
+            const codes = window.RetroCodes?.enabled() ? window.RetroCodes.offer() : null;
             if (codes) return codes.sar;
             const plan = SUB_PLANS[_subSelectedPlan];
             if (_subAddonMode === 'only') return subCinemaOffer().sar;
             if (plan && window.RetroPayments) return window.RetroPayments.amount(plan.sar);
-            return plan ? plan.sar : 0;
+            return plan ? (subUsesUsd() ? plan.usd : plan.sar) : 0;
         }
 
         function subCinemaOffer() { return SUB_CINEMA_OFFERS[_subCinemaMonths]; }
@@ -7201,7 +7200,7 @@
                 input.checked = codes ? offer.count === _subCinemaQuantity : offer.months === _subCinemaMonths; input.disabled = locked;
                 row.classList.toggle('active', input.checked); row.classList.toggle('is-disabled', locked);
                 subSetBilingual(row.querySelector('.sub-addon-label'), offer.labelEn, offer.labelAr);
-                subSetBilingual(row.querySelector('.sub-addon-price'), `${offer.sar} SAR`, `${offer.sar} ريال`);
+                subSetBilingual(row.querySelector('.sub-addon-price'), `${offer.sar} ${"SAR"}`, `${offer.sar} ${"ريال"}`);
             });
         }
 
@@ -7374,7 +7373,7 @@
         }
 
         function subVisaAvailable() {
-            if (_subAddonMode === 'credits') return true;
+            if (_subAddonMode === 'credits' || (window.RetroCodes?.enabled() && !_subAddonMode)) return true;
             return !!_subSelectedPlan && !_subAddonMode && window.RetroPayments?.allowsVisa() &&
                 !window.RetroCodes?.enabled();
         }
@@ -7385,8 +7384,7 @@
             const available = !!subVisaAvailable();
             visa.hidden = true;
             // Removing the hidden attribute restores the optional bank transfer method.
-            const bank = available && (preferred !== 'rajhi' || rajhi.hidden)
-                ? 'creators_visa' : rajhi.hidden ? null : 'rajhi';
+            const bank = available ? 'creators_visa' : window.RetroPayments?.legacyPayment?.() ? 'rajhi' : null;
             const row = document.getElementById('subBankIban');
             const text = document.getElementById('subBankIbanText');
             const label = bank === 'creators_visa' ? subVisaLabel() : bank === 'rajhi'
@@ -7480,7 +7478,7 @@
                 document.getElementById('subReceiptUpload')?.classList.add('is-uploading');
                 subSetUploadProgress(0);
                 // "only" = the add-on by itself; "add" = tier + add-on in one transfer.
-                const claimPlan = credits ? 'ai_credits_usd_' + subAiAmount() : _subAddonMode === 'only' ? subCinemaOffer().key : subVisaAvailable() ? plan.usdKey : plan.key;
+                const claimPlan = credits ? 'ai_credits_usd_' + subAiAmount() : _subAddonMode === 'only' ? subCinemaOffer().key : window.RetroCodes?.enabled() ? plan.key : window.RetroPayments?.paymentPlan?.() || (subVisaAvailable() ? plan.usdKey : plan.key);
                 const claimAddon = _subAddonMode === 'add' ? window.RetroPayments.planInfo().addonKey : null;
                 if (!_subSubmissionToken) _subSubmissionToken = subCreateSubmissionToken();
                 const formData = new FormData();
@@ -12546,9 +12544,9 @@ function extractYouTubeVideoId(url) {
     <link rel="stylesheet" href="subscription-sharing.css?v=friend-email-1">
     <script src="subscription-sharing.js?v=20261125"></script>
 <link rel="stylesheet" href="subscription-payments.css?v=offers-20261018-2">
-<script src="subscription-payments.js?v=usd1"></script>
+<script src="subscription-payments.js?v=usd-installments2"></script>
 <link rel="stylesheet" href="subscription-codes.css?v=offers-20261018">
-<script src="subscription-codes.js?v=20261125"></script>
+<script src="subscription-codes.js?v=usd-keys2"></script>
 </body>
 <!-- YouTube IFrame API -->
 <script src="https://www.youtube.com/iframe_api"></script>

@@ -9,9 +9,9 @@
         return el;
     };
     const plans = {
-        dark_knight: { count:1, baseKey:'regular_1m_2026', key:'regular_codes_1x1m', sar:60, bundleKey:'bundle_codes_1x1m', bundleSar:80 },
-        dark_slayer: { count:10, baseKey:'regular_12m_2026', key:'regular_codes_10x1m', sar:400, bundleKey:'bundle_codes_10x1m_20261019', bundleSar:550 },
-        son_of_sparda: { count:20, baseKey:'regular_24m_2026', key:'regular_codes_20x1m', sar:600, bundleKey:'bundle_codes_20x1m', bundleSar:800 }
+        dark_knight: { count:1, baseKey:'regular_1m_2026', key:'usd_regular_codes_1x1m', sar:15, bundleKey:'bundle_codes_1x1m', bundleSar:80 },
+        dark_slayer: { count:10, baseKey:'regular_12m_2026', key:'usd_regular_codes_10x1m', sar:100, bundleKey:'bundle_codes_10x1m_20261019', bundleSar:550 },
+        son_of_sparda: { count:20, baseKey:'regular_24m_2026', key:'usd_regular_codes_20x1m', sar:150, bundleKey:'bundle_codes_20x1m', bundleSar:800 }
     };
     let enabled = false, switching = false, cinemaCheckout = false, checkoutGeneration = 0, generation = 0, account = '', count = 0, busy = false, refreshing = false, dirty = false;
     let summaryAnimations = [], resizeAnimations = [];
@@ -81,7 +81,7 @@
             const total = selected?.sar || 0;
             if (label) {
                 label.dir = 'auto';
-                label.textContent = cinemaCheckout ? tr(`${quantity} Cinema + Cloud ${quantity === 1 ? 'Code' : 'Codes'} · 1 Month Each · ${total} SAR`, `${quantity} ${quantity === 1 || quantity > 10 ? 'كود' : 'أكواد'} السينما والسحابة · شهر لكل كود · ${total} ريال`) : tr(`${quantity} ${selected?.codeType === 'bundle' ? 'Retro + Cinema + Cloud' : 'Subscription'} ${quantity === 1 ? 'Code' : 'Codes'} · ${total} SAR`, `${quantity} ${selected?.codeType === 'bundle' ? 'كود ريترو + السينما والسحابة' : 'كود اشتراك'} · ${total} ريال`);
+                label.textContent = cinemaCheckout ? tr(`${quantity} Cinema + Cloud ${quantity === 1 ? 'Code' : 'Codes'} · 1 Month Each · ${total} ${selected?.codeType === "regular" ? "USD" : "SAR"}`, `${quantity} ${quantity === 1 || quantity > 10 ? 'كود' : 'أكواد'} السينما والسحابة · شهر لكل كود · ${total} ${selected?.codeType === "regular" ? "دولار" : "ريال"}`) : tr(`${quantity} ${selected?.codeType === 'bundle' ? 'Retro + Cinema + Cloud' : 'Subscription'} ${quantity === 1 ? 'Code' : 'Codes'} · ${total} ${selected?.codeType === "regular" ? "USD" : "SAR"}`, `${quantity} ${selected?.codeType === 'bundle' ? 'كود ريترو + السينما والسحابة' : 'كود اشتراك'} · ${total} ${selected?.codeType === "regular" ? "دولار" : "ريال"}`);
                 label.removeAttribute('data-en'); label.removeAttribute('data-ar');
             }
         }

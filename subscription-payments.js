@@ -65,13 +65,14 @@
     const OFFERS_READY = true;
     const offersReady = () => OFFERS_READY;
     function assertOfferReady(form) {
-        if (state.payment) return;
+        if (state.payment || form.get('purchase_kind') === 'codes' && form.get('plan')?.startsWith('usd_')) return;
         const plan = form.get('plan') || '';
         if (/^(cinema|bundle_codes_)/.test(plan) || form.has('addon') || (plan.startsWith('regular_codes_') && !offersReady())) {
             throw Error(tr('Offer Unavailable', 'العرض غير متاح'));
         }
     }
     function usdPrice() {
+        if (state.payment) return state.payment.plan.startsWith('regular_usd_') ? state.payment.total_sar : null;
         return typeof SUB_PLANS !== 'undefined' && !_subAddonMode && !state.payment && !window.RetroCodes?.enabled()
             ? SUB_PLANS[_subSelectedPlan]?.usd : null;
     }
@@ -114,7 +115,7 @@
             }
         }
         schedule.textContent = state.payment
-            ? tr(`Second Payment · ${state.payment.payment_sar} SAR`, `الدفعة الثانية · ${state.payment.payment_sar} ريال`)
+            ? tr(`Second Payment · ${state.payment.payment_sar} ${usd != null?'USD':'SAR'}`, `الدفعة الثانية · ${state.payment.payment_sar} ${usd != null?'دولار':'ريال'}`)
             : '';
         schedule.hidden = !state.payment;
         const label = document.getElementById('subPayPlanLabel');
@@ -137,7 +138,7 @@
         assertOfferReady(form);
         if (form.get('purchase_kind') === 'codes') return token;
         const plan = planInfo();
-        if (!plan || form.get('plan') !== plan.key) return token;
+        if (!plan || ![plan.key, SUB_PLANS[_subSelectedPlan]?.usdKey, state.payment?.plan].includes(form.get('plan'))) return token;
         const payment = state.payment;
         const mode = plan.installments ? state.mode : 'full';
         const addon = !!payment?.addon;
@@ -151,13 +152,13 @@
     }
     async function openPayment(payment) {
         if (_subPayAnimating || _subBankRequest) return;
-        if (!['regular_12m_2026', 'regular_24m_2026'].includes(payment.plan)) return;
+        if (!['regular_12m_2026','regular_24m_2026','regular_usd_12m','regular_usd_24m'].includes(payment.plan)) return;
         const version = state.generation;
         const s = await session();
         if (!s) return;
         await window.showSection?.('main');
         if (version !== state.generation || (await session())?.user.id !== s.user.id) return;
-        subShowPayScreen(payment.plan === 'regular_12m_2026' ? 'dark_slayer' : 'son_of_sparda', payment.addon ? 'add' : null);
+        subShowPayScreen(['regular_12m_2026','regular_usd_12m'].includes(payment.plan) ? 'dark_slayer' : 'son_of_sparda', payment.addon ? 'add' : null);
         state.payment = payment; state.mode = payment.mode;
         subRenderSummary();
         const bankEmail = document.getElementById('subBankEmail');
@@ -210,7 +211,9 @@
         finally { state.busy = false; if (state.dirty) { state.dirty = false; queueMicrotask(refresh); } }
     }
     window.RetroPayments = { amount, planInfo, offersReady, assertOfferReady, render, begin, prepare, refresh, openPayment, openNotice,
-        allowsVisa: () => !state.payment && state.mode === 'full',
+        allowsVisa: () => !state.payment || state.payment.plan.startsWith('regular_usd_'),
+        paymentPlan: () => state.payment?.plan || null,
+        legacyPayment: () => !!state.payment && !state.payment.plan.startsWith('regular_usd_'),
         hasPayment: () => !!state.payment, setFullPayment() { state.mode = 'full'; state.payment = null; } };
     new MutationObserver(render).observe(document.getElementById('subBankSubmit'), { attributes:true, attributeFilter:['disabled'] });
     new MutationObserver(render).observe(document.getElementById('subPayScreen'), { attributes:true, attributeFilter:['style'] });
