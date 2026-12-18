@@ -853,6 +853,7 @@
         #subBankIban:not(.copy-iban) .sub-copy-icon,
         #subBankIban:not([role="link"]) .sub-open-icon { display: none; }
         #subBankIban .sub-open-icon { flex: none; color: #f5d67a; }
+        body.arabic-mode #subBankIban .sub-open-icon { transform: scaleX(-1); }
         body.arabic-mode #subBankIban:not(.copy-iban) { direction: rtl; text-align: right; }
         body.arabic-mode #subBankIban:not(.copy-iban) #subBankIbanText {
             font-family: 'Cairo', sans-serif;
