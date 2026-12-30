@@ -6004,7 +6004,7 @@
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                     <span class="sub-pay-icon-fallback" style="display: none; background: #4F008C; color: #fff;">stc</span>
                 </button>
-                <button type="button" class="sub-pay-method" id="subPayMethodRajhi" title="Al Rajhi Bank" onclick="subSelectBank('rajhi')">
+                <button type="button" class="sub-pay-method" id="subPayMethodRajhi" hidden disabled title="Al Rajhi Bank" onclick="subSelectBank('rajhi')">
                     <img src="icons/alrajhi-bank.jpg" alt="Al Rajhi Bank"
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                     <span class="sub-pay-icon-fallback" style="display: none; background: #fff; color: #221AFB;">Rajhi</span>
@@ -6869,7 +6869,7 @@
         }
 
         async function submitSelectedPayPalSubscription() {
-            showErrorToast(currentLanguage === 'ar' ? 'استخدم بنك الراجحي أو STC Bank' : 'Use STC Bank or Al Rajhi');
+            showErrorToast(currentLanguage === 'ar' ? 'ادفع عبر كريترز' : 'Pay on Creators.sa');
         }
 
         // ── Subscribe payment screen: card click → payment method choice ──
@@ -7335,18 +7335,16 @@
                 !window.RetroCodes?.enabled();
         }
 
-        function subSyncVisa(preferred = _subSelectedBank) {
+        function subSyncVisa() {
             const visa = document.getElementById('subPayMethodVisa');
             const rajhi = document.getElementById('subPayMethodRajhi');
             const available = !!subVisaAvailable();
-            const legacyUsd = !!window.RetroPayments?.paymentPlan?.()?.startsWith('regular_usd_');
             visa.hidden = !available;
-            rajhi.hidden = legacyUsd;
-            const bank = legacyUsd ? 'creators_visa' : preferred === 'creators_visa' && available ? preferred : 'rajhi';
+            rajhi.hidden = true;
+            const bank = available ? 'creators_visa' : null;
             const row = document.getElementById('subBankIban');
             const text = document.getElementById('subBankIbanText');
-            const label = bank === 'creators_visa' ? subVisaLabel() : bank === 'rajhi'
-                ? SUB_BANK_IBANS.rajhi.display : document.body.classList.contains('arabic-mode')
+            const label = bank ? subVisaLabel() : document.body.classList.contains('arabic-mode')
                 ? 'الدفع غير متاح لهذا الخيار' : 'Payment unavailable for this option';
             if (_subSelectedBank !== bank && _subSelectedBank && !_subPayAnimating) {
                 subClearReceipt();
@@ -7354,13 +7352,12 @@
             }
             _subSelectedBank = bank;
             visa.classList.toggle('active', bank === 'creators_visa');
-            rajhi.classList.toggle('active', bank === 'rajhi');
+            rajhi.classList.remove('active');
             visa.parentElement.classList.toggle('has-selection', !!bank);
             document.getElementById('subBankForm').classList.toggle('payment-unavailable', !bank);
-            if (bank === 'rajhi') row.title = 'Click to copy IBAN';
-            else row.removeAttribute('title');
-            row.classList.toggle('copy-iban', bank === 'rajhi');
-            row.setAttribute('role', bank === 'creators_visa' ? 'link' : bank ? 'button' : 'status');
+            row.removeAttribute('title');
+            row.classList.remove('copy-iban');
+            row.setAttribute('role', bank ? 'link' : 'status');
             row.tabIndex = bank ? 0 : -1;
             if (text.textContent !== label) {
                 text.textContent = label;
@@ -7376,12 +7373,11 @@
         function subSelectBank(bank) {
             if (_subPayAnimating || _subBankRequest || _subReceiptTransitioning ||
                 document.getElementById('subBankSubmit')?.disabled || bank === _subSelectedBank) return;
-            if (bank === 'rajhi' ? !document.getElementById('subPayMethodRajhi').hidden :
-                bank === 'creators_visa' && subVisaAvailable()) subSyncVisa(bank);
+            if (bank === 'creators_visa' && subVisaAvailable()) subSyncVisa();
         }
 
         async function subPayWithPayPal() {
-            showErrorToast(currentLanguage === 'ar' ? 'استخدم بنك الراجحي أو STC Bank' : 'Use STC Bank or Al Rajhi');
+            showErrorToast(currentLanguage === 'ar' ? 'ادفع عبر كريترز' : 'Pay on Creators.sa');
         }
 
         function subOpenVisa() {
@@ -7406,7 +7402,7 @@
             const plan = SUB_PLANS[_subSelectedPlan];
             const bank = _subSelectedBank;
             const credits = _subAddonMode === 'credits';
-            if ((!plan && _subAddonMode !== 'only' && !credits) || (bank !== 'rajhi' && (bank !== 'creators_visa' || !subVisaAvailable())) || _subPayAnimating || _subReceiptTransitioning) return;
+            if ((!plan && _subAddonMode !== 'only' && !credits) || bank !== 'creators_visa' || !subVisaAvailable() || _subPayAnimating || _subReceiptTransitioning) return;
             if (!window.RetroPayments?.offersReady() && (window.RetroCodes?.enabled() || _subAddonMode === 'only' || (_subAddonMode === 'add' && ['dark_knight', 'devil_hunter'].includes(_subSelectedPlan)))) {
                 showErrorToast(subIsArabic() ? 'العرض غير متاح' : 'Offer Unavailable'); return;
             }
