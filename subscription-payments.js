@@ -72,8 +72,9 @@
         }
     }
     function usdPrice() {
-        if (state.payment) return state.payment.plan.startsWith('regular_usd_') ? state.payment.total_sar : null;
-        return null;
+        if (state.payment) return state.payment.plan.startsWith('regular_usd_') ? planTotal(planInfo()) : null;
+        return typeof SUB_PLANS !== 'undefined' && !_subAddonMode && !window.RetroCodes?.enabled()
+            ? SUB_PLANS[_subSelectedPlan]?.usd : null;
     }
     function amount(total) {
         if (state.payment) return state.payment.payment_sar;
@@ -210,7 +211,7 @@
         finally { state.busy = false; if (state.dirty) { state.dirty = false; queueMicrotask(refresh); } }
     }
     window.RetroPayments = { amount, planInfo, offersReady, assertOfferReady, render, begin, prepare, refresh, openPayment, openNotice,
-        allowsVisa: () => state.payment ? state.payment.plan.startsWith('regular_usd_') : state.mode === 'full',
+        allowsVisa: () => !state.payment || state.payment.plan.startsWith('regular_usd_'),
         paymentPlan: () => state.payment?.plan || null,
         legacyPayment: () => !!state.payment && !state.payment.plan.startsWith('regular_usd_'),
         hasPayment: () => !!state.payment, setFullPayment() { state.mode = 'full'; state.payment = null; } };
